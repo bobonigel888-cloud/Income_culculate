@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>คำนวณรายได้ของนักเรียนรายเดือน</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: Arial, sans-serif; margin: 40px; background: #f0f0f0; }
+.container { background: #fff; padding: 20px; border-radius: 10px; max-width: 700px; margin: auto; }
+input { width: 100%; padding: 8px; margin: 5px 0; }
+button { padding: 10px 20px; margin-top: 10px; cursor: pointer; }
+.result { margin-top: 20px; font-weight: bold; }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+th { background: #eee; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>คำนวณรายได้ของนักเรียนรายเดือน (รวมวันลา/ขาดเรียน)</h2>
+
+<label>เงินรายวัน (บาท/วัน):</label>
+<input type="number" id="daily" value="100">
+
+<label>จำนวนวันเรียนต่อสัปดาห์:</label>
+<input type="number" id="daysPerWeek" value="5">
+
+<label>จำนวนสัปดาห์ต่อปี:</label>
+<input type="number" id="weeksPerYear" value="52">
+
+<label>โบนัสรายสัปดาห์ (บาท/สัปดาห์):</label>
+<input type="number" id="weeklyBonus" value="500">
+
+<label>จำนวนวันหยุดนักขัตฤกษ์ต่อปี:</label>
+<input type="number" id="holiday" value="17">
+
+<label>จำนวนวันลา / ขาดเรียนต่อปี:</label>
+<input type="number" id="leave" value="0">
+
+<button onclick="calculateIncome()">คำนวณรายได้</button>
+
+<div class="result" id="result"></div>
+
+<canvas id="incomeChart" width="600" height="300"></canvas>
+<table id="incomeTable">
+  <thead>
+    <tr>
+      <th>เดือน</th>
+      <th>เงินจากวันเรียน (บาท)</th>
+      <th>เงินโบนัส (บาท)</th>
+      <th>รวมต่อเดือน (บาท)</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+function calculateIncome() {
+  let daily = parseFloat(document.getElementById("daily").value);
+  let daysPerWeek = parseInt(document.getElementById("daysPerWeek").value);
+  let weeksPerYear = parseInt(document.getElementById("weeksPerYear").value);
+  let weeklyBonus = parseFloat(document.getElementById("weeklyBonus").value);
+  let holiday = parseInt(document.getElementById("holiday").value);
+  let leave = parseInt(document.getElementById("leave").value);
+
+  // จำนวนวันเรียนต่อปีหลังหักวันหยุดนักขัตฤกษ์และวันลา
+  let totalDays = daysPerWeek * weeksPerYear - holiday - leave;
+  let dailyIncome = totalDays * daily;
+  let bonusIncome = weeksPerYear * weeklyBonus;
+  let totalIncome = dailyIncome + bonusIncome;
+
+  document.getElementById("result").innerHTML = 
+    `รายได้จากวันเรียน: ${dailyIncome.toLocaleString()} บาท<br>` +
+    `รายได้จากโบนัส: ${bonusIncome.toLocaleString()} บาท<br>` +
+    `<strong>รายได้รวมต่อปี: ${totalIncome.toLocaleString()} บาท</strong>`;
+
+  // แบ่งรายได้เป็นรายเดือน (12 เดือน)
+  let monthlyIncomeTable = document.querySelector("#incomeTable tbody");
+  monthlyIncomeTable.innerHTML = "";
+  let monthlyDays = Math.floor(totalDays / 12);
+  let remainingDays = totalDays % 12;
+  let monthlyBonus = weeklyBonus * 4.33; // เฉลี่ย 4.33 สัปดาห์/เดือน
+  let monthlyLabels = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+  let chartData = [];
+
+  for (let i=0; i<12; i++) {
+    let daysThisMonth = monthlyDays + (i < remainingDays ? 1 : 0);
+    let dailyThisMonth = daysThisMonth * daily;
+    let bonusThisMonth = monthlyBonus;
+    let totalThisMonth = dailyThisMonth + bonusThisMonth;
+    chartData.push(totalThisMonth);
+
+    let row = `<tr>
+      <td>${monthlyLabels[i]}</td>
+      <td>${dailyThisMonth.toLocaleString()}</td>
+      <td>${bonusThisMonth.toLocaleString(undefined,{maximumFractionDigits:0})}</td>
+      <td>${totalThisMonth.toLocaleString(undefined,{maximumFractionDigits:0})}</td>
+    </tr>`;
+    monthlyIncomeTable.innerHTML += row;
+  }
+
+  // แสดงกราฟ
+  let ctx = document.getElementById('incomeChart').getContext('2d');
+  if(window.incomeChartInstance) window.incomeChartInstance.destroy();
+  window.incomeChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: monthlyLabels,
+      datasets: [{
+        label: 'รายได้ต่อเดือน (บาท)',
+        data: chartData,
+        backgroundColor: 'rgba(54, 162, 235, 0.6)'
+      }]
+    },
+    options: {
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+</script>
+
+</body>
+</html>
